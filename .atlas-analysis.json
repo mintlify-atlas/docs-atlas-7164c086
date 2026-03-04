@@ -1,0 +1,173 @@
+{
+  "projectType": "framework",
+  "projectName": "Reserve Folio",
+  "projectDescription": "A protocol for creating and managing permissionless index assets with semi-permissioned rebalancing via Dutch auctions",
+  "theme": "aspen",
+  "primaryColor": "#10b981",
+  "lightColor": "#34d399",
+  "darkColor": "#059669",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/folios",
+              "concepts/rebalancing",
+              "concepts/auctions",
+              "concepts/governance",
+              "concepts/fees",
+              "concepts/roles"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/deploying-folio",
+              "guides/managing-rebalances",
+              "guides/auction-participation",
+              "guides/governance-setup",
+              "guides/minting-redeeming"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/trusted-fillers",
+              "advanced/price-control",
+              "advanced/basket-weights",
+              "advanced/upgradeability",
+              "advanced/security"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/setup",
+              "development/testing",
+              "development/deployment",
+              "development/contributing"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Smart Contracts",
+        "groups": [
+          {
+            "group": "Core Contracts",
+            "pages": [
+              "contracts/folio",
+              "contracts/folio-deployer",
+              "contracts/folio-proxy"
+            ]
+          },
+          {
+            "group": "Governance",
+            "pages": [
+              "contracts/folio-governor",
+              "contracts/governance-deployer"
+            ]
+          },
+          {
+            "group": "Staking",
+            "pages": [
+              "contracts/staking-vault",
+              "contracts/unstaking-manager"
+            ]
+          },
+          {
+            "group": "Registry & Fees",
+            "pages": [
+              "contracts/dao-fee-registry",
+              "contracts/version-registry"
+            ]
+          },
+          {
+            "group": "Utilities",
+            "pages": [
+              "contracts/folio-lens",
+              "contracts/libraries"
+            ]
+          },
+          {
+            "group": "Interfaces",
+            "pages": [
+              "contracts/interfaces"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Resources",
+        "groups": [
+          {
+            "group": "Reference",
+            "pages": [
+              "resources/units",
+              "resources/valid-ranges",
+              "resources/token-compatibility",
+              "resources/chain-assumptions"
+            ]
+          },
+          {
+            "group": "Security",
+            "pages": [
+              "resources/audits",
+              "resources/bug-bounty"
+            ]
+          },
+          {
+            "group": "Additional Info",
+            "pages": [
+              "resources/changelog",
+              "resources/faq",
+              "resources/glossary"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Permissionless minting and redemption of index tokens",
+    "Semi-permissioned rebalancing with Dutch auction mechanism",
+    "Role-based governance with timelocks",
+    "Flexible basket composition with dynamic weights",
+    "TVL and mint fee structures with DAO revenue sharing",
+    "Staking vault for governance participation",
+    "Trusted filler integration for better execution",
+    "Upgradeable proxy pattern with version registry",
+    "Multi-chain deployment support",
+    "Comprehensive price control mechanisms"
+  ],
+  "publicApiSurface": [
+    "Folio.mint(address[] assets, uint256[] amounts, uint256 minSharesOut)",
+    "Folio.redeem(uint256 shares, uint256[] minAmountsOut)",
+    "Folio.startRebalance(TokenRebalanceParams[] tokens, RebalanceLimits limits, uint256 ttl)",
+    "Folio.openAuction(address[] tokens, WeightRange[] weights, PriceRange[] prices, RebalanceLimits limits, uint256 auctionLength)",
+    "Folio.bid(IERC20 sellToken, IERC20 buyToken, uint256 sellAmount, uint256 minBuyAmount)",
+    "Folio.getBid(uint256 auctionId, IERC20 sellToken, IERC20 buyToken, uint256 timestamp, uint256 maxSellAmount)",
+    "Folio.closeAuction()",
+    "Folio.endRebalance()",
+    "Folio.addToBasket(IERC20[] tokens)",
+    "Folio.removeFromBasket(IERC20 token)",
+    "FolioDeployer.deployFolio(FolioBasicDetails basicDetails, FolioAdditionalDetails additionalDetails)",
+    "GovernanceDeployer.deployGovernance(IERC20 stakingAsset, string name, string symbol)",
+    "StakingVault.stake(uint256 amount)",
+    "StakingVault.unstake(uint256 shares)",
+    "StakingVault.withdraw(uint256[] unstakingIds)",
+    "FolioLens.getBasketComposition(address folio)",
+    "FolioLens.getRebalanceStatus(address folio)"
+  ]
+}
