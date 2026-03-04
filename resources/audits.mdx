@@ -1,0 +1,313 @@
+---
+title: "Security Audits"
+description: "Security audits and reviews of Reserve Folio protocol"
+---
+
+## Overview
+
+Reserve Folio has undergone multiple comprehensive security audits by leading security firms. This page provides information about completed audits and their findings.
+
+<Info>
+  All critical and high-severity findings from audits have been addressed before deployment.
+</Info>
+
+## Completed Audits
+
+### Trust Security - v1.0.0
+
+<Card title="December 2024" icon="shield-check">
+  **Auditor:** Trust Security
+  
+  **Version:** 1.0.0 (Initial Release)
+  
+  **Focus:** Non-repeatable pairwise auctions
+  
+  **Report:** Available in the [audits directory](https://github.com/reserve-protocol/reserve-index-dtf/tree/main/audits/trust-security)
+</Card>
+
+### Cantina - Competition Audit
+
+<Card title="January 2025" icon="trophy">
+  **Auditor:** Cantina (Competition Format)
+  
+  **Version:** Multiple versions reviewed
+  
+  **Format:** Public competition with multiple security researchers
+  
+  **Report:** Available in the [audits directory](https://github.com/reserve-protocol/reserve-index-dtf/tree/main/audits/cantina)
+  
+  <Tip>
+    Competition audits leverage the "wisdom of the crowd" with multiple independent security researchers competing to find vulnerabilities.
+  </Tip>
+</Card>
+
+### Trail of Bits - v2.0.0
+
+<Card title="April 2025" icon="shield-halved">
+  **Auditor:** Trail of Bits
+  
+  **Version:** 2.0.0 (Repeatable Auctions)
+  
+  **Focus:** Repeatable pairwise auctions, dust limits, minimum mint enforcement
+  
+  **Report:** Available in the [audits directory](https://github.com/reserve-protocol/reserve-index-dtf/tree/main/audits/trail-of-bits)
+  
+  <Note>
+    This audit covered significant new features including repeatable auctions and dust limit mechanisms.
+  </Note>
+</Card>
+
+### Trail of Bits - v4.0.0
+
+<Card title="June 2025" icon="shield-halved">
+  **Auditor:** Trail of Bits
+  
+  **Version:** 4.0.0 (Basket Auctions)
+  
+  **Focus:** Rebalance targets, trusted fillers integration, auction overhaul
+  
+  **Report:** Available in the [audits directory](https://github.com/reserve-protocol/reserve-index-dtf/tree/main/audits/trail-of-bits)
+  
+  <Warning>
+    Version 4.0.0 represented a major architecture change from pairwise to basket-level auctions.
+  </Warning>
+</Card>
+
+### Pashov Audit Group - v4.0.0+
+
+<Card title="June 2025" icon="magnifying-glass">
+  **Auditor:** Pashov Audit Group
+  
+  **Version:** 4.0.0 and subsequent updates
+  
+  **Focus:** Comprehensive security review
+  
+  **Report:** Available in the [audits directory](https://github.com/reserve-protocol/reserve-index-dtf/tree/main/audits/pashov)
+</Card>
+
+## Audit Timeline
+
+<Steps>
+  <Step title="December 2024">
+    **Trust Security** - v1.0.0 audit completed
+    
+    Initial release audit covering core functionality
+  </Step>
+  
+  <Step title="January 2025">
+    **Cantina Competition** - Public audit competition
+    
+    Multiple researchers reviewed the protocol
+  </Step>
+  
+  <Step title="April 2025">
+    **Trail of Bits** - v2.0.0 audit completed
+    
+    Repeatable auctions and new features
+  </Step>
+  
+  <Step title="June 2025">
+    **Trail of Bits & Pashov** - v4.0.0 audits completed
+    
+    Major architecture changes reviewed
+  </Step>
+</Steps>
+
+## Key Security Features
+
+### Reentrancy Protection
+
+<AccordionGroup>
+  <Accordion title="NonReentrant Guards">
+    All mutator functions use `nonReentrant` modifiers to prevent reentrancy attacks.
+    
+    Async actions are closed as a pre-hook before state changes.
+  </Accordion>
+  
+  <Accordion title="Read-Only Reentrancy">
+    While the Folio itself is protected, consuming protocols should check:
+    
+    ```solidity
+    (bool rebalanceActive, bool asyncActionActive) = folio.stateChangeActive();
+    require(!rebalanceActive && !asyncActionActive);
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Access Control
+
+<Card title="Role-Based Permissions" icon="lock">
+  The protocol uses OpenZeppelin's AccessControl for fine-grained permissions:
+  
+  - `DEFAULT_ADMIN_ROLE`: Full administrative control
+  - `REBALANCE_MANAGER`: Rebalancing operations
+  - `AUCTION_LAUNCHER`: Auction initiation and management
+  
+  Each role has specific, limited capabilities.
+</Card>
+
+### Price Protection
+
+<AccordionGroup>
+  <Accordion title="Price Range Limits">
+    Maximum price range per auction: 100x (4 orders of magnitude)
+    
+    Prevents extreme price manipulation.
+  </Accordion>
+  
+  <Accordion title="Auction Launcher Bounds">
+    `AUCTION_LAUNCHER` can only operate within bounds set by `REBALANCE_MANAGER`.
+    
+    Limits potential damage from compromised launcher.
+  </Accordion>
+</AccordionGroup>
+
+### Overflow Protection
+
+<Card title="Safe Arithmetic" icon="calculator">
+  All arithmetic uses:
+  - Solidity 0.8+ built-in overflow checks
+  - Carefully designed ranges to prevent overflow
+  - D18 and D27 precision with validated limits
+</Card>
+
+## Security Considerations
+
+### Trusted Roles
+
+<Warning>
+  **Semi-Trusted AUCTION_LAUNCHER**
+  
+  The `AUCTION_LAUNCHER` role is semi-trusted and can:
+  - Open auctions within governance-approved ranges
+  - Potentially cause value leakage if malicious (depending on `PriceControl` setting)
+  - Block rebalancing by staying offline
+  
+  **Mitigation:** Permissionless auction opening after restricted period expires.
+</Warning>
+
+### Price Control Modes
+
+<AccordionGroup>
+  <Accordion title="PriceControl.FULL (Default)">
+    **Risk Level:** Low
+    
+    `AUCTION_LAUNCHER` cannot modify prices. Must use governance-set ranges.
+    
+    **Best for:** Most Folios, especially those with public/untrusted launchers.
+  </Accordion>
+  
+  <Accordion title="PriceControl.PARTIAL">
+    **Risk Level:** Medium
+    
+    `AUCTION_LAUNCHER` can select subset of price range.
+    
+    **Risks:**
+    - Can begin auctions at suboptimal prices
+    - Value leakage to MEV searchers possible
+    - Cannot guarantee they benefit from leaked value
+    
+    **Best for:** Folios with trusted launchers needing price precision.
+  </Accordion>
+  
+  <Accordion title="PriceControl.ATOMIC_SWAP">
+    **Risk Level:** High
+    
+    `AUCTION_LAUNCHER` can perform atomic swaps at fixed prices.
+    
+    **Risks:**
+    - Full control over clearing price
+    - Can internalize MEV
+    - Value leakage with guaranteed beneficiary (launcher)
+    
+    **Best for:** Highly trusted, sophisticated launchers with strong accountability.
+  </Accordion>
+</AccordionGroup>
+
+### Token Risks
+
+<Warning>
+  Governance must carefully vet tokens before inclusion. See [Token Compatibility](/resources/token-compatibility) for details.
+  
+  Key risks:
+  - Pausable tokens can freeze the Folio
+  - Fee-on-transfer breaks accounting
+  - Rebasing tokens can cause accounting drift
+</Warning>
+
+### MEV Exposure
+
+<Info>
+  Dutch auctions are inherently exposed to MEV. Mitigation strategies:
+  
+  1. **Tight Price Ranges:** Reduce arbitrage opportunities
+  2. **Trusted Fillers:** Use CoW Swap for MEV protection
+  3. **Active Launcher:** Responsive `AUCTION_LAUNCHER` improves execution
+  4. **Permissionless Fallback:** Ensures liveness even if launcher is offline
+</Info>
+
+## Vulnerability Disclosure
+
+If you discover a security vulnerability:
+
+1. **DO NOT** create a public GitHub issue
+2. See the [Bug Bounty Program](/resources/bug-bounty) for responsible disclosure
+3. Contact the team through secure channels
+
+<Card title="Responsible Disclosure" icon="user-secret">
+  Reserve Protocol values the security community's contributions and rewards responsible disclosure through its bug bounty program.
+</Card>
+
+## Audit Reports Access
+
+All audit reports are available in the source repository:
+
+```bash
+audits/
+├── cantina/
+│   └── report-competition-reserve-jan2025.pdf
+├── pashov/
+│   └── reserve-security-review_2025-06-02.pdf
+├── trail-of-bits/
+│   ├── 2025-04-reserve-folio-solidity-2.0.0.pdf
+│   └── 2025-06-reserve-folio-solidity-4.0.0.pdf
+└── trust-security/
+    └── v1-audit-dec-2024.pdf
+```
+
+## Continuous Security
+
+<Steps>
+  <Step title="Regular Audits">
+    Major releases undergo comprehensive security audits
+  </Step>
+  
+  <Step title="Bug Bounty Program">
+    Ongoing incentives for security researchers
+  </Step>
+  
+  <Step title="Community Review">
+    Open-source code allows continuous community scrutiny
+  </Step>
+  
+  <Step title="Governance Oversight">
+    Multi-signature and timelock governance reduces risk
+  </Step>
+</Steps>
+
+## Related Documentation
+
+<CardGroup cols={2}>
+  <Card title="Bug Bounty" icon="bug" href="/resources/bug-bounty">
+    Report vulnerabilities and earn rewards
+  </Card>
+  <Card title="Token Compatibility" icon="circle-check" href="/resources/token-compatibility">
+    Security considerations for different token types
+  </Card>
+  <Card title="Roles" icon="users" href="/essentials/roles">
+    Understanding access control and permissions
+  </Card>
+  <Card title="Governance" icon="landmark" href="/essentials/governance">
+    Governance security model
+  </Card>
+</CardGroup>
